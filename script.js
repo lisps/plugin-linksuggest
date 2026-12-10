@@ -19,8 +19,13 @@ function appendClosing() {
     return (charAfterCursor() === ']' || charAfterCursor() === '|')? '' : ']]';
 }
 
-jQuery(function () {
-    let $editor = jQuery('#wiki__text');
+function linksuggest_init($editor) {
+    // For fastwiki compatibility, initialized on focus instead of DOM-ready
+    // Avoid re-init on refocus by storing state.
+    // NOTE: check for $editor.data('textComplete') alone is likely insufficient.
+    //       Multiple '$editor.textcomplete()' calls could co-exist (other plugins?).
+    if ($editor.data('linksuggest_initialized')) { return; }
+    $editor.data('linksuggest_initialized', 1);
 
     $editor.textcomplete([
         { //page search
@@ -220,4 +225,18 @@ jQuery(function () {
         //header:'test',
         //footer: 'schließen'
     });
+}
+
+jQuery(function () {
+    // Wait for #wiki__text to be focused before initializing textcomplete
+    // lazy loading b/c fastwiki might create the textarea later
+    jQuery(document).on('focusin', '#wiki__text', function () {
+        linksuggest_init(jQuery(this));
+    });
+    // Edge case: #wiki__text is already focused before jQuery triggers
+    jQuery('#wiki__text').each(function () {
+        linksuggest_init(jQuery(this));
+    });
+
+
 });
